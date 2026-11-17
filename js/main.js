@@ -10,6 +10,7 @@ import { renderOverview, renderCategories } from './dashboard.js';
 import { renderTransactions, smallestPeriodFor } from './transactions.js';
 import { renderBudget } from './budget-view.js';
 import { showError, showInfo, installGlobalHandlers } from './notice.js';
+import { registerAgentTools } from './agent-tools.js';
 
 installGlobalHandlers();
 
@@ -403,3 +404,4 @@ for (const btn of dom.tabs.querySelectorAll('.tab')) {
 }));
 
 renderAll();
+registerAgentTools({ getState: () => state, buildForecast, buildFire });

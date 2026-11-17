@@ -47,6 +47,8 @@ Re-import later and existing tags are kept. Rows are matched by content, so impo
 
 **Backup and restore** save everything, data and tags, to one JSON file. Your tagging work is the valuable part; this protects it.
 
+**Ask an AI assistant** (experimental). In Chrome with WebMCP turned on, the page offers read-only tools an AI agent can call to talk through your numbers: the overview, category budgets, spending by month, a month against its budget, recurring commitments and the largest expenses. See [Ask an AI about your numbers](#ask-an-ai-about-your-numbers).
+
 ## The three modes
 
 Pick a mode in the top bar. It decides what Overview shows and where the Budget tab's numbers come from. Your inputs are kept when you switch.
@@ -85,6 +87,22 @@ Any CSV with an amount column works. Delimiters (tab, semicolon, comma) and Euro
 
 This is the column set of N26's current export, which is what Glidepath was built against. Mapping another bank's export is a few lines in `js/parse.js`; pull requests with new formats are welcome.
 
+## Ask an AI about your numbers
+
+Glidepath registers [WebMCP](https://webmachinelearning.github.io/webmcp/) tools on the page, so an AI agent can ask your browser for the same figures the app shows and explain them ("why was August high?", "what could I cancel?"). The tools only read. They return totals per category and per month, budgets, recurring payments and your largest single expenses (with merchant names), never the full transaction list. They are computed when the agent calls them, so they always match what's on screen.
+
+**This is the one way data leaves the page:** whatever a tool returns goes to the agent and its model provider. Nothing is offered until you connect an agent yourself.
+
+WebMCP is experimental. You need Chrome with the feature turned on: start Chrome with `--enable-features=WebMCP`, or enable the WebMCP flag in `chrome://flags`. Without it the app works exactly as before.
+
+To use the tools from Claude Code (or any MCP client), add the Chrome DevTools MCP server with its WebMCP category:
+
+```
+claude mcp add glidepath -- npx -y chrome-devtools-mcp@latest --categoryExperimentalWebmcp --chromeArg=--enable-features=WebMCP
+```
+
+Ask the agent to open http://localhost:8137 and then ask your question. The browser it starts has its own profile, so the first time, restore a backup (or import your CSV) in that window. After that the data stays there.
+
 ## Key numbers
 
 - Minimum / month = sum of essential categories. This is your runway base.
@@ -107,6 +125,7 @@ Vanilla ES modules, no framework, no build step, no dependencies. The maths live
 - `js/forecast.js`: the cash projection and the FIRE growth projection
 - `js/dashboard.js`, `js/budget-view.js`, `js/transactions.js`: the views
 - `js/store.js`: everything saved in the browser, plus backup and restore
+- `js/agent-tools.js`: the read-only WebMCP tools for AI agents
 - `js/main.js`: state and wiring
 
 Data is stored in the browser's local storage. Clearing site data clears it, which is why *Backup* exists.

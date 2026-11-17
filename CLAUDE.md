@@ -31,6 +31,10 @@ No build, no dependencies, no tests — verify changes in the browser.
   `fireContribution`, `fireReturn`, `fireWithdrawal`) live in settings; the
   projection is `projectGrowth` / `fiTarget` in `forecast.js`, built in
   `buildFire` in `main.js`, and may be `null`.
+- `js/agent-tools.js` registers read-only WebMCP tools (`document.modelContext`)
+  that compute from live state at call time. They never mutate state, return
+  aggregates rather than the raw transaction list, and are a no-op where the
+  browser lacks WebMCP. When a new aggregate or card appears, consider exposing it there.
 - Semantics to respect everywhere: excluded months stay out of averages;
   `annual` categories are (paid in last 12 months of data) / 12; `ignore` categories (Savings, Income,
   One-off) are not spending; `budgetOverride` replaces the computed monthly.

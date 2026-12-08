@@ -12,9 +12,11 @@ All notable changes to Glidepath are listed here. The format follows [Keep a Cha
 - CSV import with delimiter and number-format detection; auto-tagging with learned rules.
 - Monthly breakdown, recurring commitments, top expenses, where-to-cut.
 - Backup and restore to a JSON file.
+- Agent tools (experimental, `js/agent-tools.js`): read-only questions about your money for AI agents, from totals to single transactions. Includes transaction search, grouped summaries (by category, merchant, month, week, weekday and more), runway and FIRE forecasts with what-ifs, and Markdown tables for charts. Available through WebMCP in the page and through a local stdio MCP server (`mcp/server.mjs`) that reads a backup.
 - Error notices instead of alerts: import, restore and storage failures explain what went wrong, with a "Report a bug" link. Uncaught errors are caught and reported the same way.
 - Footer with source and bug-report links.
 - MIT license.
 
 ### Changed
+- Backups are saved as `glidepath-backup.json`.
 - Renamed from "expense" to Glidepath.

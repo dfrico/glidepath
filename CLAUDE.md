@@ -11,7 +11,8 @@ independence; never "unemployed" or "no income".
 
 ## Run
 `python3 -m http.server 8137` from the repo root, open http://localhost:8137.
-No build, no dependencies, no tests — verify changes in the browser.
+No build, no dependencies, no tests — verify changes in the browser. The
+agent server runs on Node 22+: `node mcp/server.mjs --help`.
 
 ## Conventions
 - Vanilla ES modules only. No frameworks, no npm, no bundler. Build DOM with
@@ -21,7 +22,7 @@ No build, no dependencies, no tests — verify changes in the browser.
   re-renders the affected panels. Each view rebuilds its panel from scratch.
 - Maths lives in pure modules (`budget.js`, `analysis.js`, `forecast.js`),
   not in view files.
-- New settings: add a default in `store.loadSettings()` (backup/restore picks
+- New settings: add a default in `settingsWithDefaults()` (`js/defaults.js`) (backup/restore picks
   them up automatically). Category list and defaults: `js/categories.js`.
 - Dates are ISO strings (`YYYY-MM-DD`); months are `YYYY-MM` via `monthKey()`.
   Expenses are negative amounts.
@@ -30,7 +31,15 @@ No build, no dependencies, no tests — verify changes in the browser.
   uses the plan must handle `plan === null`. FIRE inputs (`fireInvested`,
   `fireContribution`, `fireReturn`, `fireWithdrawal`) live in settings; the
   projection is `projectGrowth` / `fiTarget` in `forecast.js`, built in
-  `buildFire` in `main.js`, and may be `null`.
+  `buildFire` (and the runway forecast in `buildForecast`) in `forecast.js`, and may be `null`.
+- `js/agent-tools.js` defines the read-only agent tools as pure functions of
+  state (no DOM). They reach agents two ways: `registerWebMcp()` in the page
+  (no-op without WebMCP) and `mcp/server.mjs`, a dependency-free stdio MCP
+  server that reads a backup file. Tools never mutate state, keep results
+  bounded (rows capped and paged, well under 64 KB), and give chartable results
+  a `markdownTable` (label column, then plain numbers). When a new aggregate or
+  card appears, consider exposing it there. Test with
+  `node mcp/server.mjs --data <backup.json> --call <tool> '<json>'`.
 - Semantics to respect everywhere: excluded months stay out of averages;
   `annual` categories are (paid in last 12 months of data) / 12; `ignore` categories (Savings, Income,
   One-off) are not spending; `budgetOverride` replaces the computed monthly.

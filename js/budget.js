@@ -260,3 +260,46 @@ export function yearlyCosts(transactions, budgetRows, budgets, month) {
   // Soonest bill first; never-seen bills last.
   return out.sort((a, b) => (a.dueIn ?? Infinity) - (b.dueIn ?? Infinity));
 }
+
+// One month against its budget (the Budget tab): per category the budget and
+// what was spent, plus that month's rows. Annual categories count as their
+// monthly set-aside in the total, not the bill (see budget-view.js).
+export function trackMonth(transactions, budgetRows, budgets, month) {
+  const byCat = {};
+  for (const r of budgetRows) {
+    byCat[r.name] = {
+      name: r.name, budget: budgets[r.name] ?? r.monthly, essential: r.essential, ignore: r.ignore,
+      annual: r.annual, spent: 0, count: 0,
+    };
+  }
+
+  let untaggedSpent = 0;
+  const txs = [];
+  for (const t of transactions) {
+    if (monthKey(t) !== month) continue;
+    txs.push(t);
+    if (t.amount >= 0) continue; // expenses only feed the budget
+    const spend = -t.amount;
+    const cat = t.category || '';
+    if (!cat) { untaggedSpent += spend; continue; }
+    const c = byCat[cat];
+    if (c) { c.spent += spend; c.count++; }
+  }
+
+  // Ignored categories (Savings, Income, One-off) have no meaningful budget.
+  const cats = budgetRows
+    .map((r) => byCat[r.name])
+    .filter((c) => !c.ignore && (c.budget > 0 || c.spent > 0));
+  for (const c of cats) {
+    c.pct = c.budget > 0 ? c.spent / c.budget : (c.spent > 0 ? Infinity : 0);
+    // What this category adds to the month's total: the set-aside for yearly
+    // bills, the actual spend for everything else.
+    c.counted = c.annual ? c.budget : c.spent;
+  }
+
+  const totalBudget = cats.reduce((a, c) => a + c.budget, 0);
+  const totalSpent = cats.reduce((a, c) => a + c.counted, 0);
+  const yearlyBilled = cats.filter((c) => c.annual).reduce((a, c) => a + c.spent, 0);
+
+  return { month, cats, txs, untaggedSpent, totalBudget, totalSpent, yearlyBilled };
+}

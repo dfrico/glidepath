@@ -3,13 +3,14 @@
 import * as store from './store.js';
 import { parseCsv } from './parse.js';
 import { applyRules, autoTagAll, makeRuleFromTx } from './tagging.js';
-import { computeBudget, monthKey, addMonths } from './budget.js';
+import { computeBudget, monthKey } from './budget.js';
 import { monthMatrix, topExpenses, recurringCommitments } from './analysis.js';
-import { project, projectGrowth, fiTarget } from './forecast.js';
+import { buildForecast, buildFire } from './forecast.js';
 import { renderOverview, renderCategories } from './dashboard.js';
 import { renderTransactions, smallestPeriodFor } from './transactions.js';
 import { renderBudget } from './budget-view.js';
 import { showError, showInfo, installGlobalHandlers } from './notice.js';
+import { registerWebMcp } from './agent-tools.js';
 
 installGlobalHandlers();
 
@@ -224,7 +225,7 @@ function download(name, text, type) {
 }
 
 function backup() {
-  download('expense-budget-backup.json', JSON.stringify(store.exportState(), null, 2), 'application/json');
+  download('glidepath-backup.json', JSON.stringify(store.exportState(), null, 2), 'application/json');
 }
 
 function restore(file) {
@@ -251,41 +252,6 @@ function restore(file) {
 
 // ---- Rendering ------------------------------------------------------------
 
-function buildForecast(budget) {
-  if (state.settings.mode !== 'runway' || state.settings.cash == null) return null;
-  const months = [...new Set(state.transactions.map(monthKey).filter(Boolean))].sort();
-  if (!months.length) return null;
-  const startYm = addMonths(months[months.length - 1], 1);
-  const { cash, futureIncome, futureIncomeMonths } = state.settings;
-  return {
-    startYm,
-    cash,
-    ess: project(startYm, cash, futureIncome, futureIncomeMonths, budget.runway),
-    planned: project(startYm, cash, futureIncome, futureIncomeMonths, budget.plannedMonthly),
-  };
-}
-
-// FIRE: grow what is invested toward two targets, lean (essentials only) and
-// full (typical spend), each the portfolio that sustains that yearly spend.
-function buildFire(budget) {
-  if (state.settings.mode !== 'fire') return null;
-  const months = [...new Set(state.transactions.map(monthKey).filter(Boolean))].sort();
-  if (!months.length) return null;
-  const s = state.settings;
-  const startYm = addMonths(months[months.length - 1], 1);
-  const autoContribution = Math.max(0, budget.avgIncome - budget.avgSpend);
-  const contribution = s.fireContribution ?? autoContribution;
-  const invested = s.fireInvested || 0;
-  const withdrawal = s.fireWithdrawal > 0 ? s.fireWithdrawal : 4; // 0% would mean an infinite target
-  const leanTarget = fiTarget(budget.runway, withdrawal);
-  const fullTarget = fiTarget(budget.plannedMonthly, withdrawal);
-  const proj = projectGrowth(startYm, invested, contribution, s.fireReturn, [
-    { key: 'lean', amount: leanTarget },
-    { key: 'fi', amount: fullTarget },
-  ]);
-  return { startYm, invested, contribution, autoContribution, leanTarget, fullTarget, proj };
-}
-
 function renderOverviewPanel() {
   const budget = computeBudget(state.transactions, state.catSettings, state.settings);
   const matrix = monthMatrix(state.transactions, state.settings.excludedMonths);
@@ -293,8 +259,8 @@ function renderOverviewPanel() {
   const ignoredNames = budget.categories.filter((c) => c.ignore).map((c) => c.name);
   const tops = topExpenses(state.transactions, 12, state.settings.excludedMonths, ignoredNames);
   const recurring = recurringCommitments(state.transactions, essentialNames, ignoredNames);
-  const forecast = buildForecast(budget);
-  const fire = buildFire(budget);
+  const forecast = buildForecast(state.transactions, state.settings, budget);
+  const fire = buildFire(state.transactions, state.settings, budget);
   renderOverview(dom.overview, budget, matrix, tops, recurring, forecast, fire, state.settings, dashCb);
 }
 
@@ -403,3 +369,4 @@ for (const btn of dom.tabs.querySelectorAll('.tab')) {
 }));
 
 renderAll();
+registerWebMcp(() => state);

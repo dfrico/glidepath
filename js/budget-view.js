@@ -14,7 +14,7 @@
 // get their own "Yearly costs" card tracked over the last 12 months.
 
 import { el, eur, eur2 } from './dom.js';
-import { monthKey, categoryBudgets, yearlyCosts } from './budget.js';
+import { categoryBudgets, yearlyCosts, trackMonth } from './budget.js';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -36,47 +36,6 @@ function monthLabel(ym) {
   return `${MON[m - 1]} ${y}`;
 }
 
-// Build the per-category comparison for one month, plus that month's rows.
-export function trackMonth(transactions, budgetRows, budgets, month) {
-  const byCat = {};
-  budgetRows.forEach((r, i) => {
-    byCat[r.name] = {
-      name: r.name, budget: budgets[r.name] ?? r.monthly, essential: r.essential, ignore: r.ignore,
-      annual: r.annual, spent: 0, count: 0, color: catColor(i),
-    };
-  });
-
-  let untaggedSpent = 0;
-  const txs = [];
-  for (const t of transactions) {
-    if (monthKey(t) !== month) continue;
-    txs.push(t);
-    if (t.amount >= 0) continue; // expenses only feed the budget
-    const spend = -t.amount;
-    const cat = t.category || '';
-    if (!cat) { untaggedSpent += spend; continue; }
-    const c = byCat[cat];
-    if (c) { c.spent += spend; c.count++; }
-  }
-
-  // Ignored categories (Savings, Income, One-off) have no meaningful budget.
-  const cats = budgetRows
-    .map((r) => byCat[r.name])
-    .filter((c) => !c.ignore && (c.budget > 0 || c.spent > 0));
-  for (const c of cats) {
-    c.pct = c.budget > 0 ? c.spent / c.budget : (c.spent > 0 ? Infinity : 0);
-    // What this category adds to the month's total: the set-aside for yearly
-    // bills, the actual spend for everything else.
-    c.counted = c.annual ? c.budget : c.spent;
-  }
-
-  const totalBudget = cats.reduce((a, c) => a + c.budget, 0);
-  const totalSpent = cats.reduce((a, c) => a + c.counted, 0);
-  const yearlyBilled = cats.filter((c) => c.annual).reduce((a, c) => a + c.spent, 0);
-
-  return { month, cats, txs, untaggedSpent, totalBudget, totalSpent, yearlyBilled };
-}
-
 export function renderBudget(root, transactions, budget, settings, sort, cb) {
   const months = budget.months;
   if (!months.length) { root.replaceChildren(el('p', { class: 'muted', text: 'No months of data yet.' })); return; }
@@ -84,6 +43,9 @@ export function renderBudget(root, transactions, budget, settings, sort, cb) {
   const month = months.includes(settings.budgetMonth) ? settings.budgetMonth : months[months.length - 1];
   const budgets = categoryBudgets(budget);
   const data = trackMonth(transactions, budget.categories, budgets.byName, month);
+  // Colours follow a category's place in the full list, so they stay put month to month.
+  const colorIdx = Object.fromEntries(budget.categories.map((r, i) => [r.name, i]));
+  for (const c of data.cats) c.color = catColor(colorIdx[c.name]);
   const yearly = yearlyCosts(transactions, budget.categories, budgets.byName, month);
 
   root.replaceChildren(

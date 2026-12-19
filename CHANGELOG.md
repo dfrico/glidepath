@@ -9,6 +9,7 @@ All notable changes to Glidepath are listed here. The format follows [Keep a Cha
 - FIRE mode: Lean FI and FI targets, a growth projection chart, and a savings-rate tile.
 - Runway mode: budget plan with a monthly cap and a cash forecast with two scenarios.
 - Budget tab: month against budget per category, with yearly bills tracked over 12 months.
+- Friends/Family/Gifts category for birthdays, family events and presents.
 - CSV import with delimiter and number-format detection; auto-tagging with learned rules.
 - Monthly breakdown, recurring commitments, top expenses, where-to-cut.
 - Backup and restore to a JSON file.

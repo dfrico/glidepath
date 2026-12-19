@@ -31,6 +31,7 @@ export const CATEGORIES = [
   { name: 'Home stuff',         essential: false, annual: false, note: 'decor or needs' },
   { name: 'Leisure',            essential: false, annual: false, note: 'dining out etc' },
   { name: 'Travel',             essential: false, annual: false },
+  { name: 'Friends/Family/Gifts', essential: false, annual: false, note: 'birthdays, family events, presents' },
   { name: 'Clothes',            essential: false, annual: false },
   { name: 'Unexpected/Other',   essential: true,  annual: false, note: 'irregular but real — feeds a smoothed monthly buffer' },
   { name: 'One-off',            essential: false, annual: false, ignore: true, note: 'wedding, moving, big purchase — not a monthly cost' },

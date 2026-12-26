@@ -71,6 +71,7 @@ Grow your investments toward financial independence.
 
 - Enter what you have invested, what you add per month (defaults to your historical average net), a real yearly return and a withdrawal rate.
 - You get two targets, **Lean FI** (a portfolio that pays for your essentials) and **FI** (one that pays for your typical spend), and a chart of your portfolio growing toward them with the month each is reached.
+- **Mortgage end date**: enter the first month your mortgage is no longer paid and both targets step down from then on — the chart shows the drop, and the card tells you when your portfolio covers the post-mortgage spend.
 - The net tile becomes your savings rate.
 
 ## Supported bank exports

@@ -23,6 +23,9 @@ export function settingsWithDefaults(raw) {
     fireContribution: s.fireContribution ?? null, // null = your historical avg net
     fireReturn: s.fireReturn ?? 5, // %/yr, real (after inflation)
     fireWithdrawal: s.fireWithdrawal ?? 4, // %/yr, the "4% rule"
+    // First month the mortgage is not paid any more ('YYYY-MM', null = never
+    // ends). From that month on, both FIRE targets drop by its capitalised cost.
+    fireMortgageEnd: s.fireMortgageEnd ?? null,
   };
 }
 

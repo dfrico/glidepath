@@ -185,6 +185,7 @@ input:focus, select:focus { outline: none; border-color: var(--accent); }
 .plan-inputs { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
 .plan-inputs label { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .plan-inputs .num-input { margin-left: 0; width: 80px; }
+.plan-inputs .month-input { margin-left: 0; width: 150px; color-scheme: dark; }
 
 /* Hide the native number-input spinner arrows across browsers. */
 input[type="number"] { -moz-appearance: textfield; }

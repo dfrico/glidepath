@@ -202,6 +202,7 @@ export function agentTools(getState) {
           fireContribution: { type: 'number', minimum: 0, description: 'FIRE: added per month, EUR. Default: historical average net.' },
           fireReturn: { type: 'number', minimum: -20, maximum: 30, description: 'FIRE: real yearly return, %.' },
           fireWithdrawal: { type: 'number', minimum: 0.5, maximum: 20, description: 'FIRE: withdrawal rate, %.' },
+          fireMortgageEnd: { ...MONTH, description: 'FIRE: first month the mortgage is not paid (YYYY-MM). From that month on, both FI targets drop by the capitalised mortgage.' },
         },
       },
       annotations: readOnly,
@@ -607,6 +608,10 @@ function forecast(d, input) {
     if (typeof input[k] !== 'number' || !Number.isFinite(input[k])) throw new InputError(`"${k}" must be a number.`);
     patch[k] = input[k];
   }
+  if (input.fireMortgageEnd != null) {
+    if (typeof input.fireMortgageEnd !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(input.fireMortgageEnd)) throw new InputError('"fireMortgageEnd" must be a month, YYYY-MM.');
+    patch.fireMortgageEnd = input.fireMortgageEnd;
+  }
   const s = { ...d.settings, ...patch, mode };
   const whatIf = Object.keys(patch).length > 0 || mode !== d.settings.mode;
   const b = whatIf ? computeBudget(d.transactions, d.catSettings, s) : d.budget;
@@ -633,10 +638,13 @@ function forecast(d, input) {
   }
 
   const f = buildFire(d.transactions, s, b);
+  // With the mortgage lever, the target columns step down at the step month.
+  const targetAt = (amount, ym) => money(f.step && ym && ym >= f.step.ym ? amount - f.step.delta : amount);
   // Yearly points keep the table readable over decades.
   const yearly = f.proj.points.filter((p) => p.i % 12 === 0).map((p) => ({
     year: p.i / 12,
     month: p.ym || `${addMonths(f.startYm, -1)} (now)`,
+    ym: p.ym,
     portfolio: money(p.balance),
   }));
   return {
@@ -644,9 +652,10 @@ function forecast(d, input) {
     whatIf,
     ...(whatIf ? { inputs: patch } : {}),
     ...fireSummary(s, f),
-    note: 'Real (after-inflation) euros. Projection runs until both targets are reached, 60 years at most.',
+    note: 'Real (after-inflation) euros. Projection runs until both targets are reached, 60 years at most.'
+      + (f.step ? ` From ${f.step.ym} the mortgage is not paid any more and both targets drop by ${money(f.step.delta)} EUR; the projection runs a year past that month so the drop is visible.` : ''),
     years: yearly,
-    markdownTable: mdTable(['Year', 'Portfolio (EUR)', 'Lean FI (EUR)', 'FI (EUR)'], yearly.slice(0, TABLE_ROWS).map((p) => [p.year, p.portfolio, f.leanTarget, f.fullTarget])),
+    markdownTable: mdTable(['Year', 'Portfolio (EUR)', 'Lean FI (EUR)', 'FI (EUR)'], yearly.slice(0, TABLE_ROWS).map((p) => [p.year, p.portfolio, targetAt(f.leanTarget, p.ym), targetAt(f.fullTarget, p.ym)])),
   };
 }
 
@@ -672,12 +681,12 @@ function runwaySummary(s, b, f) {
 }
 
 function fireSummary(s, f) {
-  const reach = (key) => {
-    const r = f.proj.reach[key];
+  const reach = (key, src) => {
+    const r = (src || f.proj.reach)[key];
     if (!r) return `not within ${f.proj.cap / 12} years`;
     return r.i === 0 ? 'already reached' : { month: r.ym, inYears: round(r.i / 12, 1) };
   };
-  return {
+  const out = {
     invested: money(f.invested),
     monthlyContribution: money(f.contribution),
     contributionIsHistoricalNet: s.fireContribution == null,
@@ -688,6 +697,19 @@ function fireSummary(s, f) {
     leanFiReached: reach('lean'),
     fiReached: reach('fi'),
   };
+  if (f.mortgageEnd && f.mortgageMonthly > 0) {
+    out.mortgage = {
+      monthly: money(f.mortgageMonthly),
+      freeFrom: f.mortgageEnd,
+      targetsAfter: f.step
+        ? { lean: money(f.leanTarget - f.step.delta), fi: money(f.fullTarget - f.step.delta) }
+        : { lean: money(f.leanTarget), fi: money(f.fullTarget) }, // ended before the projection starts
+      coveredFrom: f.step
+        ? { lean: reach('lean', f.proj.reachAfter), fi: reach('fi', f.proj.reachAfter) }
+        : { lean: reach('lean'), fi: reach('fi') },
+    };
+  }
+  return out;
 }
 
 // ---- Filtering and grouping -------------------------------------------------

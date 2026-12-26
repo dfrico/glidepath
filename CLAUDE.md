@@ -28,8 +28,7 @@ agent server runs on Node 22+: `node mcp/server.mjs --help`.
   Expenses are negative amounts.
 - `settings.mode` ('budget' | 'runway' | 'fire') decides which Overview cards
   show and whether `computeBudget` builds a plan at all (runway only). Code that
-  uses the plan must handle `plan === null`. FIRE inputs (`fireInvested`,
-  `fireContribution`, `fireReturn`, `fireWithdrawal`) live in settings; the
+  uses the plan must handle `plan === null`. FIRE inputs (`fireInvested`, `fireContribution`, `fireReturn`, `fireWithdrawal`, `fireMortgageEnd`) live in settings; the
   projection is `projectGrowth` / `fiTarget` in `forecast.js`, built in
   `buildFire` (and the runway forecast in `buildForecast`) in `forecast.js`, and may be `null`.
 - `js/agent-tools.js` defines the read-only agent tools as pure functions of
